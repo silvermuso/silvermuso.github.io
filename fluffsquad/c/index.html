@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>친구 도전장 · 털뭉치 방위대</title>
+<meta name="description" content="친구가 털뭉치 대소동 점수로 도전했어요. 똑같은 판에서 이겨 보세요!">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="친구 도전장 · 털뭉치 방위대">
+<meta property="og:description" content="친구가 털뭉치 대소동 점수로 도전했어요. 똑같은 판에서 이겨 보세요!">
+<meta property="og:image" content="https://silvermuso.github.io/fluffsquad/c/og.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="../icon.png">
+<style>
+section.doc.letter { text-align: center; max-width: 440px; margin: 0 auto 24px; }
+.letter .score { font-size: 3rem; font-weight: 800; margin: .3rem 0 0; font-variant-numeric: tabular-nums; }
+.letter .day { margin: 0 0 1.2rem; opacity: .7; }
+.letter .go { display: block; width: 100%; box-sizing: border-box; padding: 1rem; margin: .7rem 0; border: 0; border-radius: 16px; font: inherit; font-size: 1.15rem;
+  font-weight: 700; text-decoration: none; cursor: pointer; background: #e9edf3; color: #26364f; }
+.letter .go.main { background: #1fa8a0; color: #fff; }
+.letter ol { text-align: left; line-height: 1.7; padding-left: 1.3rem; }
+.letter [hidden] { display: none; }
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="../icon.png" alt="">
+  <h1 id="title">친구 도전장</h1>
+</header>
+<main>
+<section class="doc letter">
+  <p id="line"></p>
+  <p class="score" id="score" hidden></p>
+  <p class="day" id="day" hidden></p>
+  <a class="go main" id="open" hidden></a>
+  <a class="go" id="get"></a>
+  <button class="go" id="copy" type="button" hidden></button>
+  <ol id="how" hidden></ol>
+</section>
+</main>
+<footer>© 2026 silvermuso · <a href="../privacy/">개인정보 처리방침 · Privacy</a></footer>
+<!-- 도전장은 주소의 # 뒤에만 있어 서버로 보내지지 않는다. 이 페이지는 아무것도 저장하거나 모으지 않는다. -->
+<script src="letter.js"></script>
+<script>
+(function () {
+  var STORE = 'https://play.google.com/store/apps/details?id=com.silvermuso.fluffsquad&referrer=utm_source%3Dletter';
+  var ko = /^ko/i.test(navigator.language || 'ko');
+  var T = ko ? {
+    title: '친구 도전장', line: '친구가 이 점수로 도전했어요!', none: '도전장이 보이지 않아요. 받은 링크를 다시 눌러 주세요.', points: '점', day: '월 ', dayEnd: '일 판 · 똑같은 판에서 겨뤄요',
+    open: '게임에서 열기', get: '게임 받기 (무료)', copy: '도전장 복사', copied: '복사했어요!', ios: '아이폰판은 준비하고 있어요',
+    how: ['게임을 받아 한 번 켜요', '이 페이지로 돌아와 <b>게임에서 열기</b>를 눌러요', '안 열리면 <b>도전장 복사</b> → 게임 <b>랭킹</b> 탭 → 친구 도전장 → 붙여넣기']
+  } : {
+    title: 'Friend Challenge', line: 'Your friend dares you to beat this score!', none: 'No letter here. Tap the link you received again.', points: '', day: '/', dayEnd: ' round · you play the very same one',
+    open: 'Open in the game', get: 'Get the game (free)', copy: 'Copy the letter', copied: 'Copied!', ios: 'The iPhone version is on its way',
+    how: ['Install the game and start it once', 'Come back here and tap <b>Open in the game</b>', 'If it does not open: <b>Copy the letter</b> → <b>Ranking</b> tab → Friend Challenge → Paste']
+  };
+  function el(id) { return document.getElementById(id); }
+  function show(id, text) { el(id).textContent = text; el(id).hidden = false; }
+  document.documentElement.lang = ko ? 'ko' : 'en';
+  show('title', T.title);
+  var hash = location.hash;
+  try { hash = decodeURIComponent(hash); } catch (e) { /* 깨진 % 글자는 그대로 읽는다 */ }
+  var letter = readLetter(hash);
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (ios) { show('get', T.ios); el('get').removeAttribute('href'); } else { show('get', T.get); el('get').href = STORE; }
+  if (!letter) { show('line', T.none); return; }
+  show('line', T.line);
+  show('score', letter.score.toLocaleString(ko ? 'ko-KR' : 'en-US') + T.points);
+  show('day', letter.month + T.day + letter.day + T.dayEnd);
+  if (/Android/.test(navigator.userAgent)) {
+    show('open', T.open);
+    el('open').href = 'intent://c/' + letter.code + '#Intent;scheme=fluffsquad;package=com.silvermuso.fluffsquad;S.browser_fallback_url=' + encodeURIComponent(STORE) + ';end';
+  }
+  show('copy', T.copy);
+  el('copy').addEventListener('click', function () {
+    var done = function () { el('copy').textContent = T.copied; };
+    if (navigator.clipboard) { navigator.clipboard.writeText(letter.code).then(done, function () { window.prompt(T.copy, letter.code); }); }
+    else { window.prompt(T.copy, letter.code); }
+  });
+  el('how').innerHTML = T.how.map(function (line) { return '<li>' + line + '</li>'; }).join('');
+  el('how').hidden = ios;
+})();
+</script>
+</body>
+</html>
